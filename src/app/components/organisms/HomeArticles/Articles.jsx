@@ -44,7 +44,7 @@ const Articles = ({ data }) => {
     <div className="pl-5 pr-5 md:pl-0 md:pr-0 grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-8 items-start">
       {/* SOL - BÖYÜK CARD */}
       <div>
-        <Link href={`articles/${firstArticle.Slug}`} key={firstArticle.Id}>
+        <Link href={`/articles/${firstArticle.Slug}`} key={firstArticle.Id}>
           <ArticleCard data={firstArticle} highlighted={true} />
         </Link>
       </div>
@@ -54,7 +54,7 @@ const Articles = ({ data }) => {
         {restItems.map((item) => {
           const article = item?.article ?? item;
           return (
-            <Link href={`articles/${article.Slug}`} key={article.Id}>
+            <Link href={`/articles/${article.Slug}`} key={article.Id}>
               <ArticleCard
                 key={article.Id}
                 data={article}

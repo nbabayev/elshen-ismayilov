@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error(err);
     return Response.json(
-      { error: err instanceof Error ? err.message : "Unknown Error" },
+      { success: false, message: "Xəta baş verdi" },
       { status: 500 }
     );
   }

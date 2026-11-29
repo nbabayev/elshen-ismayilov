@@ -10,6 +10,10 @@ import {
 } from "@/@lib/data-fetchers";
 import HomePageClient from "./HomePageClient"; // İnteraktiv hissələri bura köçürəcəyik
 
+export const metadata = {
+  title: "Əsas səhifə | Elşən İsmayılov",
+};
+
 export default async function Home() {
   // Məlumatlar serverdə paralel olaraq çəkilir
   const [

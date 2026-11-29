@@ -23,7 +23,51 @@ export async function PATCH(req, { params }) {
   try {
     await connectDB();
     const { id } = await params;
-    const body = await req.json();
+    const contentType = req.headers.get("content-type") || "";
+    let body;
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await req.formData();
+      const imageFile = formData.get("Image");
+      const thumbFile = formData.get("Thumb_img");
+      let imageUrl;
+      let thumbUrl;
+      if (
+        imageFile &&
+        typeof imageFile === "object" &&
+        typeof imageFile.arrayBuffer === "function"
+      ) {
+        imageUrl = await uploadImage(imageFile);
+      }
+      if (
+        thumbFile &&
+        typeof thumbFile === "object" &&
+        typeof thumbFile.arrayBuffer === "function"
+      ) {
+        thumbUrl = await uploadImage(thumbFile);
+      }
+      const categoryIdsRaw = formData.get("CategoryIds");
+      let categoryIds;
+      if (typeof categoryIdsRaw === "string" && categoryIdsRaw) {
+        try {
+          categoryIds = JSON.parse(categoryIdsRaw);
+        } catch {
+          categoryIds = undefined;
+        }
+      }
+      body = {
+        Title: formData.get("Title"),
+        ShortDescription: formData.get("ShortDescription"),
+        Content: formData.get("Content"),
+        Slug: formData.get("Slug"),
+        ViewDate: formData.get("ViewDate"),
+        ReadMinute: formData.get("ReadMinute"),
+        CategoryIds: categoryIds,
+      };
+      if (imageUrl) body.Image = imageUrl;
+      if (thumbUrl) body.Thumb_img = thumbUrl;
+    } else {
+      body = await req.json();
+    }
 
     const article = await articleService.findBySlug(id);
     if (!article) {

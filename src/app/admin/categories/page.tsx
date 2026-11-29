@@ -21,7 +21,8 @@ import CIcon from "@coreui/icons-react";
 import { cilPencil, cilTrash } from "@coreui/icons";
 import Link from "next/link";
 import { useSnackbar } from "notistack";
-import { useCategories, useDeleteCategory } from "@/app/hooks/useCategory";
+import { useCategories, useDeleteCategory, useToggleCategoryVisibility } from "@/app/hooks/useCategory";
+import { VisibilityButton } from "@/app/admin/components/ContentOrderControls";
 
 interface Category {
   Id: number;
@@ -45,6 +46,21 @@ export default function CategoriesPage() {
   const categories = data?.data || [];
   const { enqueueSnackbar } = useSnackbar();
   const deleteMutation = useDeleteCategory();
+  const visibilityMutation = useToggleCategoryVisibility();
+
+  const handleVisibility = (id: number) => {
+    visibilityMutation.mutate(id, {
+      onSuccess: (result: { isHidden?: boolean }) =>
+        enqueueSnackbar(
+          result?.isHidden ? "Kateqoriya gizlədildi" : "Kateqoriya göstərilir",
+          { variant: "success" }
+        ),
+      onError: (error: any) =>
+        enqueueSnackbar("Xəta baş verdi: " + (error?.message || ""), {
+          variant: "error",
+        }),
+    });
+  };
 
   const handleDelete = (id: number) => {
     if (!confirm("Silmək istədiyinizə əminsiniz?")) return;
@@ -80,6 +96,11 @@ export default function CategoriesPage() {
             </CBadge>
           </CTableDataCell>
           <CTableDataCell>
+            <VisibilityButton
+              hidden={Boolean(category.isHidden)}
+              pending={visibilityMutation.isPending}
+              onToggle={() => handleVisibility(category.Id)}
+            />
             <Link href={`/admin/categories/${category.Id}`}>
               <CButton color="info" size="sm" className="me-2">
                 <CIcon icon={cilPencil} />

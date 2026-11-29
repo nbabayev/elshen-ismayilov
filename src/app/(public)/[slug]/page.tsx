@@ -12,6 +12,26 @@ import {
 } from "@tanstack/react-query";
 import ContentComponent from "@/app/(public)/[slug]/ContentComponent";
 import { slugToTab } from "@/app/types";
+
+const sectionTitles: Record<string, string> = {
+  lessons: "Dərslər",
+  sermons: "Moizələr",
+  speeches: "Verilişlər",
+  trainings: "Təlimlər",
+  articles: "Məqalələr",
+  books: "Kitablar",
+};
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const title = sectionTitles[slug] || "Elşən İsmayılov";
+  return { title: `${title} | Elşən İsmayılov` };
+}
+
 import { notFound } from "next/navigation";
 
 interface PageProps {

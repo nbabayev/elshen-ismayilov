@@ -13,6 +13,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import React, { useState } from "react";
 import { useInView } from "react-intersection-observer";
+
 export default function AboutPage({ params }) {
   const pathname = usePathname();
   const { ref, inView } = useInView({

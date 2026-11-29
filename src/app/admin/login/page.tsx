@@ -75,7 +75,7 @@ function AdminLoginForm() {
   return (
     <CCard>
       <CCardHeader className="text-center">
-        <h4>Idarəetmə paneli</h4>
+        <h4>İdarəetmə paneli</h4>
       </CCardHeader>
       <CCardBody>
         {error && <CAlert color="danger">{error}</CAlert>}

@@ -152,7 +152,7 @@ export const MobileBottomNav = () => {
 
           <div className="relative flex flex-1 justify-center">
             <div className={`relative -mt-5 h-16 w-16 ${open ? "z-30" : ""}`}>
-              <div className="absolute bottom-[calc(100%-5px)] left-25 z-10 flex flex-col items-end gap-2.5">
+              <div className="pointer-events-none absolute bottom-[calc(100%-5px)] left-25 z-10 flex flex-col items-end gap-2.5">
                 {fanItems.map((item, index) => {
                   const active = isCurrent(pathname, item.href);
 

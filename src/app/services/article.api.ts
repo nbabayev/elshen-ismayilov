@@ -36,8 +36,11 @@ export const getArticles = (payload: GetArticleParams) => {
 export const getArticleById = (id: number | string) =>
   api.get(`/articles/${id}`).then((res) => res.data);
 
+const hasArticleUpload = (data: Record<string, unknown>) =>
+  data?.Image instanceof File || data?.Thumb_img instanceof File;
+
 export const createArticle = (data: any) => {
-  const hasFile = data?.Image instanceof File;
+  const hasFile = hasArticleUpload(data);
   const formData = new FormData();
 
   if (hasFile) {
@@ -58,8 +61,22 @@ export const createArticle = (data: any) => {
     .then((res) => res.data);
 };
 
-export const updateArticle = (slug: string, data: any) =>
-  api.patch(`/articles/${slug}`, data).then((res) => res.data);
+export const updateArticle = (slug: string, data: any) => {
+  const hasFile = hasArticleUpload(data);
+  if (!hasFile) {
+    return api.patch(`/articles/${slug}`, data).then((res) => res.data);
+  }
+  const formData = new FormData();
+  Object.keys(data).forEach((key) => {
+    if (data[key] === undefined || data[key] === null) return;
+    if (key === "CategoryIds" && Array.isArray(data[key])) {
+      formData.append(key, JSON.stringify(data[key]));
+    } else {
+      formData.append(key, data[key]);
+    }
+  });
+  return api.patch(`/articles/${slug}`, formData).then((res) => res.data);
+};
 
 export const deleteArticle = (id: number) =>
   api.delete(`/articles/${id}`).then((res) => res.data);

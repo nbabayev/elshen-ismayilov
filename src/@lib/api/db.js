@@ -65,6 +65,20 @@ export function getSequelize() {
   return dbState.sequelizeInstance;
 }
 
+
+async function ensureArticleSlugAliasesTable(sequelize) {
+  await sequelize.query(`
+    CREATE TABLE IF NOT EXISTS article_slug_aliases (
+      Id INT NOT NULL AUTO_INCREMENT,
+      OldSlug VARCHAR(255) NOT NULL,
+      ArticleId INT NOT NULL,
+      PRIMARY KEY (Id),
+      UNIQUE KEY uq_article_slug_aliases_old_slug (OldSlug),
+      KEY idx_article_slug_aliases_article_id (ArticleId)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+  `);
+}
+
 async function ensureContentColumns(sequelize) {
   const [rows] = await sequelize.query(`
     SELECT TABLE_NAME, COLUMN_NAME

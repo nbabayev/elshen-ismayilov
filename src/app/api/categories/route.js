@@ -1,6 +1,7 @@
 // src/app/api/categories/route.js
 import { connectDB } from "@/@lib/api/db";
 import { getTree, createCategory } from "@/services/category.service";
+import { requireAdmin } from "@/@lib/auth/require-admin";
 
 export async function GET(req) {
   try {
@@ -8,7 +9,9 @@ export async function GET(req) {
 
     const { searchParams } = new URL(req.url);
     const typeRaw = searchParams.get("type");
-    const getHidden = searchParams.get("getHidden") === "true";
+    const wantsHidden = searchParams.get("getHidden") === "true";
+    const admin = await requireAdmin();
+    const getHidden = wantsHidden && admin.ok;
 
     const type =
       typeRaw !== null && !Number.isNaN(Number(typeRaw))

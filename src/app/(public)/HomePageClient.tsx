@@ -38,15 +38,11 @@ export default function HomePageClient({
   initialTrainings,
   initialSpeeches,
 }: HomePageClientProps) {
-  // Hydration xətalarının qarşısını almaq üçün state
-  // const [isClient, setIsClient] = useState(false);
+  const [isClient, setIsClient] = useState(false);
 
-  // // Komponent client-də tam yükləndikdən sonra bu state-i true edirik.
-  // // Bu, yalnız client-də işləyən Swiper kimi kitabxanaların
-  // // server renderi ilə fərqlilik yaratmasının qarşısını alır.
-  // useEffect(() => {
-  //   setIsClient(true);
-  // }, []);
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   // `initialData` sayəsində səhifə ilk yüklənəndə loading state olmayacaq,
   // çünki data artıq serverdə çəkilib.
@@ -140,12 +136,12 @@ export default function HomePageClient({
   return (
     <div>
       {/* Yalnız client-də tam yükləndikdən sonra Swiper-i render edirik */}
-      <Slider data={sliders} loading={sliderLoading} />
+      <Slider key={isClient ? "ready" : "ssr"} data={sliders} loading={sliderLoading} />
 
       <div className="relative -translate-y-30 z-[2] md:min-h-[260px] min-h-[208px]">
         <div className="max-w-[1250px] mx-auto ps-6 sm:px-4 md:px-6 lg:px-8">
           {/* MiniSlider də Swiper istifadə etdiyi üçün eyni məntiqi tətbiq edirik */}
-          <MiniSlider data={miniSliders} loading={miniSliderLoading} />
+          <MiniSlider key={isClient ? "ready" : "ssr"} data={miniSliders} loading={miniSliderLoading} />
         </div>
       </div>
       <>

@@ -166,8 +166,17 @@ export default function EditBookPage() {
                     <CCol xs={12}>
                       <CFormLabel>Səhifə sayı</CFormLabel>
                       <CFormInput
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
                         value={formData.PageCount}
-                        onChange={(e) => setField("PageCount", e.target.value)}
+                        onChange={(e) =>
+                          setField(
+                            "PageCount",
+                            e.target.value.replace(/\D/g, "")
+                          )
+                        }
+                        placeholder="Səhifə sayı"
                       />
                     </CCol>
                     <CCol xs={12}>

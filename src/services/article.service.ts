@@ -8,10 +8,45 @@ import {
   ArticleCategory,
   Category,
   SelectedArticle,
+  ArticleSlugAlias,
 } from "@/models/index";
 import { Op, WhereOptions, FindOptions, InferAttributes } from "sequelize";
 import { contentListOrder, moveSortOrder, toggleHiddenFlag } from "@/services/content-order";
 type Article = InferAttributes<typeof ArticleModel>;
+
+export async function resolveArticleSlug(
+  slug: string
+): Promise<{ article: Article | null; redirectTo?: string }> {
+  const direct = await ArticleModel.findOne({
+    where: { Slug: slug, isDeleted: false },
+  });
+  if (direct) {
+    return { article: direct.toJSON() as Article };
+  }
+
+  const alias = await ArticleSlugAlias.findOne({ where: { OldSlug: slug } });
+  if (!alias) {
+    return { article: null };
+  }
+
+  const article = await ArticleModel.findOne({
+    where: { Id: alias.ArticleId, isDeleted: false },
+  });
+  if (!article) {
+    return { article: null };
+  }
+
+  return { article: article.toJSON() as Article, redirectTo: article.Slug };
+}
+
+async function rememberSlugAlias(oldSlug: string, articleId: number) {
+  if (!oldSlug?.trim()) return;
+  await ArticleSlugAlias.upsert({
+    OldSlug: oldSlug,
+    ArticleId: articleId,
+  });
+}
+
 
 type CategoryNode = {
   Id: number;
@@ -175,6 +210,7 @@ export const getAll = async ({
     limit: perPage,
     offset: (currentPage - 1) * perPage,
     order: contentListOrder,
+    attributes: { exclude: ["Content"] },
   };
 
   const isUmumi =
@@ -208,11 +244,11 @@ export const getAll = async ({
 };
 
 export const getById = async (slug: string): Promise<Article | null> => {
-  // Bu funksiyanın yeganə məsuliyyəti məlumatı çəkməkdir.
-  // Baxış sayını artırmaq kimi "side effect"-lər burada olmamalıdır.
-  // Bu məsuliyyəti `ViewCounter` komponenti və onun Server Action-ı daşıyır.
+  const resolved = await resolveArticleSlug(slug);
+  if (!resolved.article) return null;
+
   const article = await ArticleModel.findOne({
-    where: { Slug: slug, isDeleted: false },
+    where: { Id: resolved.article.Id, isDeleted: false },
     include: [
       {
         model: Category,
@@ -290,6 +326,17 @@ export const update = async (
   id: number,
   payload: Partial<CreateArticlePayload>
 ): Promise<Article> => {
+  const existing = await ArticleModel.findByPk(id);
+  if (!existing) {
+    throw new Error("Məqalə tapılmadı");
+  }
+
+  const previousSlug = existing.Slug as string;
+  const nextSlug = payload.Slug?.trim();
+  if (nextSlug && nextSlug !== previousSlug) {
+    await rememberSlugAlias(previousSlug, id);
+  }
+
   await ArticleModel.update(payload, { where: { Id: id } });
 
   // 2. Əgər categoryIds varsa, category-ləri yenilə

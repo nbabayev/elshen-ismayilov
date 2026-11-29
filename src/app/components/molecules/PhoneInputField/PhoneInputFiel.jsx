@@ -7,7 +7,7 @@ const PhoneInput = dynamic(() => import("react-phone-number-input"), {
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import "react-phone-number-input/style.css";
-import { getExampleNumber } from "libphonenumber-js";
+import { getExampleNumber, parsePhoneNumberFromString } from "libphonenumber-js";
 import metadata from "libphonenumber-js/metadata.min.json";
 export default function PhoneInputField({ value, onChange, error }) {
   const [country, setCountry] = useState("AZ");
@@ -31,7 +31,22 @@ export default function PhoneInputField({ value, onChange, error }) {
         onCountryChange={setCountry}
         onChange={onChange}
         withCountryCallingCode
+        countryCallingCodeEditable={false}
         international
+        onPaste={(event) => {
+          const pasted = event.clipboardData?.getData("text") || "";
+          const digits = pasted.replace(/\D/g, "");
+          if (!digits) return;
+          event.preventDefault();
+          const parsed =
+            parsePhoneNumberFromString(digits, country) ||
+            parsePhoneNumberFromString("+" + digits);
+          if (parsed) {
+            onChange(parsed.number);
+          } else if (country === "AZ") {
+            onChange("+994" + digits.replace(/^0+/, ""));
+          }
+        }}
       />
 
       {error && <p className="text-sm text-red-500 mt-1">{error}</p>}

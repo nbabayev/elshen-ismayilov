@@ -3,16 +3,52 @@
 import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useMediaQuery } from "@/app/utils/useMediaQuery";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Mousewheel } from "swiper/modules";
-import "swiper/css";
+import MobileReelsPlayer from "@/app/components/atoms/MobileReelsPlayer";
+
+/** Müvəqqəti: YT kontrol/maneə testi — true edəndə header xətti yükləmə görünür */
+const REEL_HEADER_LOADER_ENABLED = false;
+
+/** Test 1 bitib — mobil: iframe Swiper xaricində (Variant B/C) */
+const USE_SINGLE_IFRAME_TEST = false;
+
+const YT_PLAYING = 1;
 
 const LinkRenderer = ({ open, setOpen, slides }) => {
   const [mounted, setMounted] = useState(false);
   const isMobile = useMediaQuery("(max-width: 767px)");
   const [activeIndex, setActiveIndex] = useState(open.selectedIndex || 0);
   const [showSwipeHint, setShowSwipeHint] = useState(true);
+  const [startedIds, setStartedIds] = useState({});
   const playersRef = useRef({});
+  const fallbackTimersRef = useRef({});
+  const activeIndexRef = useRef(activeIndex);
+  const swipeTouchRef = useRef({ y: 0, at: 0 });
+
+  useEffect(() => {
+    activeIndexRef.current = activeIndex;
+  }, [activeIndex]);
+
+  useEffect(() => {
+    if (open?.isOpen) {
+      setActiveIndex(open.selectedIndex || 0);
+    }
+  }, [open?.isOpen, open?.selectedIndex]);
+
+  const markSlidePlaying = (slideId) => {
+    const timer = fallbackTimersRef.current[slideId];
+    const readyTimer = fallbackTimersRef.current[`${slideId}-ready`];
+    if (timer) {
+      clearTimeout(timer);
+      delete fallbackTimersRef.current[slideId];
+    }
+    if (readyTimer) {
+      clearTimeout(readyTimer);
+      delete fallbackTimersRef.current[`${slideId}-ready`];
+    }
+    setStartedIds((prev) =>
+      prev[slideId] ? prev : { ...prev, [slideId]: true }
+    );
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -41,9 +77,49 @@ const LinkRenderer = ({ open, setOpen, slides }) => {
     };
   }, [mounted]);
 
+  useEffect(() => {
+    if (!isMobile || !mounted) return undefined;
+
+    const onYoutubeMessage = (event) => {
+      if (!String(event.origin).includes("youtube.com")) return;
+      let data = event.data;
+      if (typeof data === "string") {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          return;
+        }
+      }
+      if (!data || typeof data !== "object") return;
+
+      const playing =
+        (data.event === "onStateChange" && data.info === YT_PLAYING) ||
+        (data.event === "infoDelivery" &&
+          data.info?.playerState === YT_PLAYING);
+
+      if (!playing) return;
+
+      const active = (slides || [])[activeIndexRef.current];
+      if (active) markSlidePlaying(active.Id);
+    };
+
+    window.addEventListener("message", onYoutubeMessage);
+    return () => window.removeEventListener("message", onYoutubeMessage);
+  }, [isMobile, mounted, slides]);
+
   if (!mounted) return null;
 
+  if (isMobile) {
+    return (
+      <MobileReelsPlayer open={open} setOpen={setOpen} slides={slides || []} />
+    );
+  }
+
   const handleClose = () => {
+    Object.values(fallbackTimersRef.current).forEach((timer) =>
+      clearTimeout(timer)
+    );
+    fallbackTimersRef.current = {};
     Object.values(playersRef.current).forEach((player) => {
       if (player && typeof player.pauseVideo === "function") {
         player.pauseVideo();
@@ -52,58 +128,55 @@ const LinkRenderer = ({ open, setOpen, slides }) => {
     setOpen((prev) => ({ ...prev, isOpen: false }));
   };
 
-  const initYouTubePlayer = (iframeId, slideId, index) => {
-    if (playersRef.current[slideId]) return;
-
-    if (window.YT && window.YT.Player) {
-      playersRef.current[slideId] = new window.YT.Player(iframeId, {
-        events: {
-          onReady: (event) => {
-            if (index === activeIndex) {
-              event.target.playVideo();
-            }
-          },
-          onStateChange: (event) => {
-            if (event.data === window.YT.PlayerState.ENDED) {
-              event.target.playVideo();
-            }
-          },
-        },
-      });
-    } else {
-      setTimeout(() => initYouTubePlayer(iframeId, slideId, index), 200);
-    }
+  const buildMobileEmbedSrc = (embedLink, shouldAutoplay) => {
+    const origin = encodeURIComponent(window.location.origin);
+    const base = embedLink
+      .replace(/[?&]loop=\d+/g, "")
+      .replace(/[?&]enablejsapi=\d+/g, "");
+    const separator = base.includes("?") ? "&" : "?";
+    const auto = shouldAutoplay ? "&autoplay=1&mute=0" : "";
+    return `${base}${separator}controls=1&rel=0&playsinline=1&modestbranding=1&fs=1&origin=${origin}${auto}`;
   };
 
-  const handleSlideChange = (swiper) => {
-    const nextIndex = swiper.activeIndex;
+  const goToSlide = (nextIndex) => {
+    const max = (slides || []).length - 1;
+    if (nextIndex < 0 || nextIndex > max) return;
     setActiveIndex(nextIndex);
+  };
 
-    (slides || []).forEach((s, idx) => {
-      const player = playersRef.current[s.Id];
-      if (player && typeof player.pauseVideo === "function") {
-        if (idx === nextIndex) {
-          player.playVideo();
-        } else {
-          player.pauseVideo();
-        }
-      }
-    });
+  const handleSwipeTouchStart = (e) => {
+    const touch = e.touches?.[0];
+    if (!touch) return;
+    swipeTouchRef.current = { y: touch.clientY, at: Date.now() };
+  };
+
+  const handleSwipeTouchEnd = (e) => {
+    const touch = e.changedTouches?.[0];
+    if (!touch) return;
+    const { y, at } = swipeTouchRef.current;
+    const dy = touch.clientY - y;
+    const dt = Date.now() - at;
+    if (Math.abs(dy) < 56 || dt > 900) return;
+    if (dy < 0) goToSlide(activeIndex + 1);
+    else goToSlide(activeIndex - 1);
   };
 
   // 📱 MOBİL
   // YouTube düymələri işləsin deyə iframe interactive-dir.
   // Scroll üçün sol kənarda swipe zonası var (Shorts like/share sağdadır).
   if (isMobile) {
-    return createPortal(
-      <div className="fixed inset-0 bg-black z-50 flex flex-col h-[100dvh] w-screen overflow-hidden select-none">
+    const activeSlide = (slides || [])[activeIndex];
+    const showHeaderLoading =
+      activeSlide && !startedIds[activeSlide.Id];
+
+  const closeButton = (
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
             handleClose();
           }}
-          className="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 z-50 bg-black/50 backdrop-blur-md text-white w-10 h-10 rounded-full flex items-center justify-center border border-white/10 active:scale-95 transition-all shadow-lg"
+          className="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 z-[70] bg-black/50 backdrop-blur-md text-white w-10 h-10 rounded-full flex items-center justify-center border border-white/10 active:scale-95 transition-all shadow-lg"
           aria-label="Bağla"
         >
           <svg
@@ -121,62 +194,89 @@ const LinkRenderer = ({ open, setOpen, slides }) => {
             />
           </svg>
         </button>
+  );
 
-        <div className="h-full w-full">
-          <Swiper
-            modules={[Mousewheel]}
-            direction="vertical"
-            slidesPerView={1}
-            initialSlide={open.selectedIndex || 0}
-            mousewheel={true}
-            resistanceRatio={0}
-            threshold={5}
-            noSwiping={true}
-            noSwipingClass="yt-no-swipe"
-            onSlideChange={handleSlideChange}
-            className="h-full w-full"
-          >
-            {(slides || []).map((s, index) => {
-              const iframeId = `yt-player-${s.Id}`;
-              const embedUrl = `${s.embedLink}&controls=1&enablejsapi=1&rel=0&playsinline=1&modestbranding=1`;
+    if (USE_SINGLE_IFRAME_TEST && activeSlide) {
+      const embedUrl = buildMobileEmbedSrc(activeSlide.embedLink, true);
+      return createPortal(
+        <div className="fixed inset-0 z-[60] flex flex-col h-[100dvh] w-screen bg-black">
+          {REEL_HEADER_LOADER_ENABLED && showHeaderLoading && (
+            <ReelHeaderLoader />
+          )}
+          {closeButton}
+          <iframe
+            key={activeSlide.Id}
+            className="h-full w-full border-0"
+            src={embedUrl}
+            title={activeSlide.Title || "Video"}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          />
+        </div>,
+        document.body
+      );
+    }
 
-              return (
-                <SwiperSlide
-                  key={s.Id}
-                  className="w-full h-full bg-black relative"
-                >
-                  {/* YouTube — native like / share / ses / ⋮ işləyir */}
-                  <div className="yt-no-swipe absolute inset-0 z-10 flex items-center justify-center overflow-hidden">
-                    <div className="relative w-full h-full max-w-[100vw] aspect-[9/16] max-h-[100dvh]">
-                      <iframe
-                        id={iframeId}
-                        className="absolute inset-0 w-full h-full"
-                        src={embedUrl}
-                        title={s.Title || "Video"}
-                        frameBorder="0"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; autoplay"
-                        allowFullScreen
-                        onLoad={() =>
-                          initYouTubePlayer(iframeId, s.Id, index)
-                        }
-                      />
-                    </div>
-                  </div>
+  if (!activeSlide) return null;
 
-                  {/* Sol kənar — vertical swipe zonası (görünən strip) */}
-                  <div
-                    className="absolute left-0 top-0 bottom-0 z-30 w-16 bg-gradient-to-r from-black/55 via-black/25 to-transparent"
-                    aria-hidden
-                  />
-                </SwiperSlide>
-              );
-            })}
-          </Swiper>
-        </div>
+  const embedUrl = buildMobileEmbedSrc(activeSlide.embedLink, true);
 
-        {/* İstifadəçi ipucu: soldan sürüşdür */}
+  return createPortal(
+      <div className="fixed inset-0 z-[60] flex flex-col h-[100dvh] w-screen bg-black">
+        {REEL_HEADER_LOADER_ENABLED && showHeaderLoading && (
+          <ReelHeaderLoader />
+        )}
+        {closeButton}
+
+        {/* Variant B: iframe Swiper-dan kənar — orta/sağ toxunuş iframe-ə */}
+        <iframe
+          key={activeSlide.Id}
+          className="absolute inset-0 z-[50] h-full w-full border-0"
+          src={embedUrl}
+          title={activeSlide.Title || "Video"}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          onLoad={() => {
+            const id = activeSlide.Id;
+            if (fallbackTimersRef.current[id]) {
+              clearTimeout(fallbackTimersRef.current[id]);
+            }
+            fallbackTimersRef.current[id] = window.setTimeout(
+              () => markSlidePlaying(id),
+              12000
+            );
+            fallbackTimersRef.current[`${id}-ready`] = window.setTimeout(
+              () => markSlidePlaying(id),
+              2500
+            );
+          }}
+        />
+
+        {/* Addım 2: gradient yalnız vizual; swipe — dar sol handle */}
         <div
-          className={`pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center gap-2 pl-1.5 transition-opacity duration-700 ${
+          className="pointer-events-none absolute left-0 top-0 bottom-0 z-[60] w-12 bg-gradient-to-r from-black/55 via-black/25 to-transparent"
+          aria-hidden
+        />
+        <div
+          className="absolute left-0 top-0 bottom-0 z-[75] w-10 touch-pan-y"
+          aria-label="Növbəti video üçün sürüşdür"
+          onTouchStart={handleSwipeTouchStart}
+          onTouchEnd={handleSwipeTouchEnd}
+        />
+
+        {activeSlide.Link ? (
+          <a
+            href={activeSlide.Link.trim()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-[70] rounded-full border border-white/15 bg-black/50 px-3 py-2 text-[11px] font-medium text-white backdrop-blur-md"
+          >
+            YouTube-da aç
+          </a>
+        ) : null}
+
+        <div
+          className={`pointer-events-none absolute left-0 top-1/2 z-[65] flex -translate-y-1/2 flex-col items-center gap-2 pl-1.5 transition-opacity duration-700 ${
             showSwipeHint ? "opacity-100" : "opacity-50"
           }`}
         >
@@ -195,7 +295,7 @@ const LinkRenderer = ({ open, setOpen, slides }) => {
                 d="M4.5 15.75l7.5-7.5 7.5 7.5"
               />
             </svg>
-            <div className="w-1.5 h-20 rounded-full bg-white/80 shadow-[0_0_12px_rgba(255,255,255,0.45)]" />
+            <div className="h-20 w-1.5 rounded-full bg-white/80 shadow-[0_0_12px_rgba(255,255,255,0.45)]" />
             <svg
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
@@ -212,7 +312,7 @@ const LinkRenderer = ({ open, setOpen, slides }) => {
             </svg>
           </div>
           {showSwipeHint && (
-            <span className="mt-1 max-w-[4.5rem] text-center text-[10px] leading-tight font-semibold text-white/95 bg-black/55 border border-white/20 rounded-lg px-1.5 py-1 backdrop-blur-sm">
+            <span className="mt-1 max-w-[4.5rem] rounded-lg border border-white/20 bg-black/55 px-1.5 py-1 text-center text-[10px] font-semibold leading-tight text-white/95 backdrop-blur-sm">
               Soldan sürüşdür
             </span>
           )}
@@ -245,5 +345,31 @@ const LinkRenderer = ({ open, setOpen, slides }) => {
     document.body
   );
 };
+
+/** Başlıq: geri oxundan sonra, videonu örtmür */
+function ReelHeaderLoader() {
+  return (
+  <>
+      <style>{`
+        @keyframes reelHeaderIndeterminate {
+          0% { transform: translateX(-120%); }
+          100% { transform: translateX(320%); }
+        }
+        .reel-header-indeterminate {
+          animation: reelHeaderIndeterminate 1.15s ease-in-out infinite;
+        }
+      `}</style>
+      <div
+        className="pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] left-[calc(0.75rem+2.5rem+0.625rem)] right-3 z-[45] flex h-10 items-center"
+        aria-hidden
+        role="presentation"
+      >
+        <div className="h-1 w-full overflow-hidden rounded-full bg-white/20">
+          <div className="reel-header-indeterminate h-full w-2/5 rounded-full bg-[#C88445]" />
+        </div>
+      </div>
+    </>
+  );
+}
 
 export default LinkRenderer;

@@ -32,9 +32,11 @@ export default function AddArticlePage() {
     ShortDescription: string;
     Content: string;
     Image: File | string;
+    Thumb_img: File | string;
     ViewDate: string;
     ReadMinute: string;
     NotifyUsers: boolean;
+    Slug: string;
     CategoryIds: number[];
   };
   const [formData, setFormData] = useState<ArticleForm>({
@@ -42,9 +44,11 @@ export default function AddArticlePage() {
     ShortDescription: "",
     Content: "",
     Image: "",
+    Thumb_img: "",
     ViewDate: "",
     ReadMinute: "",
     NotifyUsers: false,
+    Slug: "",
     CategoryIds: [],
   });
   const handleCategoryChange = (categoryId: number) => {
@@ -118,6 +122,17 @@ export default function AddArticlePage() {
                 />
               </div>
               <div className="mb-3">
+                <CFormLabel>Slug (URL)</CFormLabel>
+                <CFormInput
+                  type="text"
+                  value={formData.Slug}
+                  onChange={(e) =>
+                    setFormData({ ...formData, Slug: e.target.value })
+                  }
+                  placeholder="meqale-slug"
+                />
+              </div>
+              <div className="mb-3">
                 <CFormLabel>Qısa təsvir</CFormLabel>
                 <CFormTextarea
                   rows={3}
@@ -165,7 +180,7 @@ export default function AddArticlePage() {
                 />
               </div>
               <div className="mb-3">
-                <CFormLabel>Şəkil URL</CFormLabel>
+                <CFormLabel>Əsas şəkil (Image)</CFormLabel>
                 <CFormInput
                   type="file"
                   accept="image/*"
@@ -176,6 +191,22 @@ export default function AddArticlePage() {
                     })
                   }
                 />
+              </div>
+              <div className="mb-3">
+                <CFormLabel>Miniatura (Thumb_img)</CFormLabel>
+                <CFormInput
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      Thumb_img: (e.target.files?.[0] ?? "") as File | string,
+                    })
+                  }
+                />
+                <small className="text-muted">
+                  Boş saxlasanız, əsas şəkil istifadə olunacaq.
+                </small>
               </div>
               {categories.length > 0 && (
                 <div className="mb-3">

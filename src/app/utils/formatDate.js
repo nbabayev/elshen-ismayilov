@@ -15,12 +15,12 @@ const monthsAZ = [
 
 export function articleDetailDateFormat(dateISO) {
   const d = new Date(dateISO);
-  return `${d.getDate()} ${monthsAZ[d.getUTCMonth()]}, ${d.getFullYear()}`;
+  return `${d.getUTCDate()} ${monthsAZ[d.getUTCMonth()]}, ${d.getUTCFullYear()}`;
 }
 
 export function formatDateISO(dateISO, reverse = false) {
   const d = new Date(dateISO);
   return reverse
-    ? `${monthsAZ[d.getUTCMonth()]} ${d.getDate()}`
-    : `${d.getDate()} ${monthsAZ[d.getUTCMonth()]} ${d.getFullYear()}`;
+    ? `${monthsAZ[d.getUTCMonth()]} ${d.getUTCDate()}`
+    : `${d.getUTCDate()} ${monthsAZ[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }

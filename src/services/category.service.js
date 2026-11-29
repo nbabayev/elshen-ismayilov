@@ -115,3 +115,14 @@ export async function removeCategory(id) {
 
   return { ok: true };
 }
+
+
+export async function toggleCategoryVisibility(id) {
+  const row = await Category.findByPk(id);
+  if (!row) {
+    throw new Error("Kateqoriya tapılmadı");
+  }
+  const nextHidden = row.isHidden ? 0 : 1;
+  await row.update({ isHidden: nextHidden });
+  return { isHidden: Boolean(nextHidden) };
+}

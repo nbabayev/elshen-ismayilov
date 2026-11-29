@@ -52,8 +52,10 @@ export default function EditArticlePage() {
     ShortDescription: "",
     Content: "",
     Image: "",
+    Thumb_img: "",
     ViewDate: "",
     ReadMinute: "",
+    Slug: "",
     CategoryIds: [] as number[],
   });
 
@@ -72,8 +74,10 @@ export default function EditArticlePage() {
         ShortDescription: article.ShortDescription || article.Description || "",
         Content: article.Content || "",
         Image: article.Image || "",
+        Thumb_img: article.Thumb_img || "",
         ViewDate: article.ViewDate || "",
         ReadMinute: article.ReadMinute || "",
+        Slug: article.Slug || "",
         CategoryIds: normalizeCategoryIds(article.categories),
       });
     }
@@ -157,6 +161,18 @@ export default function EditArticlePage() {
                 />
               </div>
               <div className="mb-3">
+                <CFormLabel>Slug (URL)</CFormLabel>
+                <CFormInput
+                  type="text"
+                  value={formData.Slug}
+                  onChange={(e) =>
+                    setFormData({ ...formData, Slug: e.target.value })
+                  }
+                  placeholder="meqale-slug"
+                  required
+                />
+              </div>
+              <div className="mb-3">
                 <CFormLabel>Qısa təsvir</CFormLabel>
                 <CFormTextarea
                   rows={3}
@@ -211,23 +227,46 @@ export default function EditArticlePage() {
                 </div>
               )}
 
-              {formData.Image && (
+              {typeof formData.Image === "string" && formData.Image && (
                 <div className="mb-3">
-                  <CFormLabel>Mövcud şəkil</CFormLabel>
+                  <CFormLabel>Mövcud əsas şəkil</CFormLabel>
                   <div>
                     <CImage src={formData.Image} width={200} />
                   </div>
                 </div>
               )}
               <div className="mb-3">
-                <CFormLabel>Şəkil URL</CFormLabel>
+                <CFormLabel>Əsas şəkil (Image)</CFormLabel>
                 <CFormInput
-                  type="text"
-                  value={formData.Image}
-                  onChange={(e) =>
-                    setFormData({ ...formData, Image: e.target.value })
-                  }
-                  placeholder="Şəkil URL-i"
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setFormData({ ...formData, Image: file as any });
+                    }
+                  }}
+                />
+              </div>
+              {typeof formData.Thumb_img === "string" && formData.Thumb_img && (
+                <div className="mb-3">
+                  <CFormLabel>Mövcud miniatura</CFormLabel>
+                  <div>
+                    <CImage src={formData.Thumb_img} width={200} />
+                  </div>
+                </div>
+              )}
+              <div className="mb-3">
+                <CFormLabel>Miniatura (Thumb_img)</CFormLabel>
+                <CFormInput
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setFormData({ ...formData, Thumb_img: file as any });
+                    }
+                  }}
                 />
               </div>
               <div className="mb-3">

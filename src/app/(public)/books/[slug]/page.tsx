@@ -8,6 +8,18 @@ import { BookCard } from "@/app/components/molecules/BookCard/BookCard";
 import { BookMeta } from "@/app/components/molecules/BookMeta/BookMeta";
 import { getBook, getOtherBooks } from "@/@lib/data-fetchers";
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const book = await getBook(slug);
+  if (!book?.Title) return { title: "Kitab | Elşən İsmayılov" };
+  return { title: `${book.Title} | Elşən İsmayılov` };
+}
+
+
 export default async function BookDetailPage({
   params,
 }: {

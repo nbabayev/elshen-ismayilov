@@ -26,10 +26,19 @@ export async function GET(req: Request) {
           ],
         },
         limit: 10,
-        attributes: ["Id", "Title", "Slug", "Thumb_img"],
+        attributes: ["Id", "Title", "Slug", "Image", "Thumb_img"],
       });
       searchResults.push(
-        ...articles.map((a: any) => ({ ...a.toJSON(), searchType: "article" }))
+        ...articles.map((a: any) => {
+          const row = a.toJSON();
+          const thumb = row.Thumb_img || row.Image || null;
+          return {
+            ...row,
+            Thumb_img: thumb,
+            Image: thumb,
+            searchType: "article",
+          };
+        })
       );
     }
 

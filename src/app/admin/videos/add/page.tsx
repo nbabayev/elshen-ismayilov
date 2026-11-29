@@ -136,8 +136,8 @@ export function VideoForm() {
                 >
                   <option value={0}>Dərslər</option>
                   <option value={1}>Moizələr</option>
-                  <option value={2}>Təlimlər</option>
-                  <option value={3}>Verilişlər</option>
+                  <option value={2}>Verilişlər</option>
+                  <option value={3}>Təlimlər</option>
                 </CFormSelect>
               </div>
 

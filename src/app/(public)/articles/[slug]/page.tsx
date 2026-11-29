@@ -1,4 +1,18 @@
 import Breadcrumb from "@/app/components/molecules/BreadCrumb/Breadcrumb";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const article = await getArticle(slug);
+  if (!article?.Title) {
+    return { title: "Məqalə | Elşən İsmayılov" };
+  }
+  return { title: `${article.Title} | Elşən İsmayılov` };
+}
+
 import { getArticle, getSimilarArticles } from "@/@lib/data-fetchers";
 import { articleDetailDateFormat, formatDateISO } from "@/app/utils/formatDate";
 import sanitizeHtml from "sanitize-html";
@@ -6,7 +20,9 @@ import Container from "@/app/components/shared/Container";
 import ArticleShare from "@/app/components/molecules/ArticleShare";
 import Section from "@/app/components/molecules/Section";
 import ViewCounter from "@/app/components/shared/ViewCounter";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { resolveArticleSlug } from "@/services/article.service";
+import { connectDB } from "@/@lib/api/db";
 import Link from "next/link";
 import SliderWrapper from "@/app/components/molecules/SliderWrapper";
 import ArticleToc from "@/app/components/molecules/ArticleToc/ArticleToc";
@@ -23,6 +39,11 @@ export default async function ArticlePage({
     return <div>Xəta: Parametr tapılmadı</div>;
   }
 
+  await connectDB();
+  const resolved = await resolveArticleSlug(slugParam?.slug);
+  if (resolved.redirectTo) {
+    permanentRedirect(`/articles/${resolved.redirectTo}`);
+  }
   const article = await getArticle(slugParam?.slug);
   const similarArticles = await getSimilarArticles(slugParam?.slug);
   if (!article || article.isHidden) {

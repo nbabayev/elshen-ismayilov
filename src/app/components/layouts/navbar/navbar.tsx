@@ -11,6 +11,7 @@ import { useCategories, useCategory } from "@/app/hooks/useCategory";
 // import Dialog from "packages/ui/src/components/Dialog/Dialog.stories";
 // import { Dialog } from "@my/ui";
 import SearchModal from "@/app/components/organisms/SaearchPanel/SearchModal";
+import { useSettings } from "@/app/hooks/useSettings";
 
 interface Category {
   Id: number;
@@ -107,9 +108,22 @@ function NavItem({ nav, pathname, cats }: NavItemProps) {
   );
 }
 
-export default function Navbar() {
+type NavbarProps = {
+  initialLogoHeader?: string | null;
+};
+
+export default function Navbar({ initialLogoHeader = null }: NavbarProps) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const { data: categoriesData } = useCategories(true);
+  const { data: settings } = useSettings({
+    initialData: initialLogoHeader
+      ? { LogoHeader: initialLogoHeader }
+      : undefined,
+  });
+  const logoSrc =
+    (settings?.LogoHeader && String(settings.LogoHeader).trim()) ||
+    (initialLogoHeader && String(initialLogoHeader).trim()) ||
+    "";
+  const { data: categoriesData } = useCategories(false);
   const categories = categoriesData?.data || [];
   const pathname = usePathname();
 
@@ -131,14 +145,21 @@ export default function Navbar() {
 
         <div className="flex items-center justify-between py-5 min-[994px]:py-[27px]">
           <div>
-            <Link href="/">
-              <Image
-                src="/images/logo.png"
-                alt="Elshan Ismayilov logo"
-                width={163}
-                height={26}
-                priority
-              />
+            <Link
+              href="/"
+              className="inline-block min-h-[26px] min-w-[163px]"
+              aria-label="Əsas səhifə"
+            >
+              {logoSrc ? (
+                <Image
+                  src={logoSrc}
+                  alt="Elşən İsmayılov"
+                  width={163}
+                  height={26}
+                  priority
+                  unoptimized={logoSrc.startsWith("http")}
+                />
+              ) : null}
             </Link>
           </div>
           <div className="flex">
@@ -166,16 +187,20 @@ export default function Navbar() {
                 ))}
               </div>
             </div>
-            <Image
-              src="/icons/search.svg"
-              alt="hamb icon"
-              width={24}
-              height={24}
-              priority
-              className="ml-[clamp(16px,3vw,35px)] hidden cursor-pointer min-[994px]:block"
-              // onClick={() => setSearchView(true)}
+            <button
+              type="button"
+              className="ml-[clamp(16px,3vw,35px)] hidden cursor-pointer border-0 bg-transparent p-0 min-[994px]:block"
               onClick={() => setIsSearchOpen(true)}
-            />
+              aria-label="Axtarış"
+            >
+              <Image
+                src="/icons/search.svg"
+                alt=""
+                width={24}
+                height={24}
+                priority
+              />
+            </button>
           </div>
           <button
             type="button"
@@ -200,7 +225,7 @@ export default function Navbar() {
       {/* </Container> */}
       {/* <Dialog open={searchView} onClose={() => setSearchView(false)} fullScreen>
         <Image
-          src="/images/logo.png"
+          src={logoSrc}
           alt="Elshan Ismayilov logo"
           width={163}
           height={26}

@@ -18,7 +18,6 @@ const Settings = sequelize.define(
     Youtube: { type: DataTypes.STRING, allowNull: true },
     Tiktok: { type: DataTypes.STRING, allowNull: true },
     Telegram: { type: DataTypes.STRING, allowNull: true },
-    Spotify: { type: DataTypes.STRING, allowNull: true },
     ShowStats: { type: DataTypes.BOOLEAN, allowNull: true },
     StudentCount: { type: DataTypes.INTEGER, allowNull: true },
   },
@@ -810,6 +809,41 @@ Article.hasMany(ArticleNotification, {
   as: "notifications",
 });
 
+
+const ArticleSlugAlias = sequelize.define(
+  "ArticleSlugAlias",
+  {
+    Id: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true,
+      field: "Id",
+    },
+    OldSlug: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+      unique: true,
+      field: "OldSlug",
+    },
+    ArticleId: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      field: "ArticleId",
+    },
+  },
+  {
+    tableName: "article_slug_aliases",
+    freezeTableName: true,
+    timestamps: false,
+  }
+);
+
+ArticleSlugAlias.belongsTo(Article, {
+  foreignKey: "ArticleId",
+  targetKey: "Id",
+  as: "article",
+});
+
 const Book = sequelize.define(
   "books",
   {
@@ -952,6 +986,7 @@ export {
   ArticleCategory,
   SelectedArticle, // Yeni modeli export edirik
   ArticleNotification,
+  ArticleSlugAlias,
   Book,
   BookNotification,
   Gallery,

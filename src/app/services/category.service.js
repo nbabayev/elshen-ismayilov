@@ -17,3 +17,6 @@ export const updateCategory = (id, data) =>
 
 export const deleteCategory = (id) =>
   api.delete(`/categories/${id}`).then((res) => res.data);
+
+export const toggleCategoryVisibility = (id) =>
+  api.post(`/categories/visibility`, { id }).then((res) => res.data);

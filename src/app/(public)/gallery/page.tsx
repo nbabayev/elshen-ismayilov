@@ -64,6 +64,7 @@ const getYoutubeThumbnail = (url: string): string => {
   return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
 };
 
+
 export default function GalleryPage() {
   const [activeTab, setActiveTab] = useState<TabType>("image");
   const [currentPage, setCurrentPage] = useState(1);

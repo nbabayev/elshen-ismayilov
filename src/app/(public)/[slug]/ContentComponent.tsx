@@ -147,7 +147,7 @@ const ContentComponent = ({
     enabled: isVideoTab,
   });
 
-  const { data: articles } = useArticles({
+  const { data: articles, isLoading: isArticlesLoading } = useArticles({
     ...paginationOption,
     // cast to satisfy expected empty-tuple type when using the special 9999 marker
     categoryIds: (selectedCategory.includes(9999)
@@ -515,13 +515,27 @@ const ContentComponent = ({
                 </div>
               ))
             )}
-            {activeTab === 4 && (
-              <ArticleDataUI
-                data={articles}
-                paginationOption={paginationOption}
-                setCurrentPage={handlePageChange}
-              />
-            )}
+            {activeTab === 4 &&
+              (isArticlesLoading ? (
+                <div className="grid grid-cols-1 gap-4 xs:grid-cols-2 sm:grid-cols-3 w-full">
+                  {Array.from({ length: 9 }).map((_, index) => (
+                    <div key={index} className="animate-pulse">
+                      <div className="h-[180px] w-full rounded-lg bg-gray-300" />
+                      <div className="mt-4 h-3 w-24 rounded bg-gray-300" />
+                      <div className="mt-3 h-5 w-full rounded bg-gray-300" />
+                      <div className="mt-2 h-5 w-4/5 rounded bg-gray-300" />
+                      <div className="mt-3 h-3 w-full rounded bg-gray-200" />
+                      <div className="mt-2 h-3 w-2/3 rounded bg-gray-200" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <ArticleDataUI
+                  data={articles}
+                  paginationOption={paginationOption}
+                  setCurrentPage={handlePageChange}
+                />
+              ))}
             {activeTab === 5 &&
               (isBooksLoading ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full">

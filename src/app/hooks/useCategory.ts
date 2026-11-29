@@ -6,6 +6,7 @@ import {
   createCategory,
   updateCategory,
   deleteCategory,
+  toggleCategoryVisibility,
 } from "@/app/services/category.service";
 
 export const useCategory = (type: number) => {
@@ -68,6 +69,18 @@ export const useDeleteCategory = () => {
 
   return useMutation({
     mutationFn: deleteCategory,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["categories"] });
+      queryClient.invalidateQueries({ queryKey: ["category"] });
+    },
+  });
+};
+
+export const useToggleCategoryVisibility = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => toggleCategoryVisibility(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["categories"] });
       queryClient.invalidateQueries({ queryKey: ["category"] });

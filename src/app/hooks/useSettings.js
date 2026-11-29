@@ -1,10 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getSettings, updateSettings } from "@/app/services/settings.service";
 
-export const useSettings = () => {
+export const useSettings = (options = {}) => {
+  const { initialData } = options;
   return useQuery({
     queryKey: ["settings"],
     queryFn: () => getSettings(),
+    initialData,
     staleTime: 1000 * 60 * 2,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

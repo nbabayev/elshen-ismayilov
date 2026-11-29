@@ -91,6 +91,18 @@ const Footer = () => {
               >
                 Qalereya
               </Link>
+              <Link
+                href="/books"
+                className="hover:text-[#C88445] transition-colors"
+              >
+                Kitablar
+              </Link>
+              <Link
+                href="/contact"
+                className="hover:text-[#C88445] transition-colors"
+              >
+                Əlaqə
+              </Link>
             </div>
           </div>
 

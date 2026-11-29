@@ -39,6 +39,7 @@ interface Article {
   Title: string;
   Slug: string;
   Image: string;
+  Thumb_img?: string;
   createdAt: string;
   isSelected?: boolean;
   isHidden?: boolean;
@@ -174,9 +175,9 @@ export default function ArticlesPage() {
                       {(page - 1) * limit + index + 1}
                     </CTableHeaderCell>
                     <CTableDataCell>
-                      {article.Image && (
+                      {(article.Thumb_img || article.Image) && (
                         <CImage
-                          src={article.Image}
+                          src={article.Thumb_img || article.Image}
                           width={80}
                           height={45}
                           style={{ objectFit: "cover" }}

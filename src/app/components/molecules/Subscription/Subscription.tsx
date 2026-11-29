@@ -32,8 +32,15 @@ const Subscription = ({ titleFont, center: _center }: SubscriptionProps) => {
     setModalOpen(true);
   };
 
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
   const handleSubscribe = () => {
     setInlineError(null);
+    const normalized = email.trim().toLowerCase();
+    if (!emailPattern.test(normalized)) {
+      setInlineError("Düzgün email ünvanı daxil edin");
+      return;
+    }
 
     mutate(email, {
       onSuccess: (result) => {
