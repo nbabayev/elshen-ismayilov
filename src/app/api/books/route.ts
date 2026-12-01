@@ -4,26 +4,53 @@ import { connectDB } from "@/@lib/api/db";
 import * as bookService from "@/services/book.service";
 import bookNotificationService from "@/services/bookNotification.service";
 import { uploadFile, uploadImage } from "@/@lib/api/cloudinary";
-
-function isUploadFile(value: FormDataEntryValue | null): value is File {
-  return (
-    !!value &&
-    typeof value === "object" &&
-    typeof (value as File).arrayBuffer === "function" &&
-    (value as File).size > 0
-  );
-}
+import {
+  InvalidSpotifyUrlError,
+  validateAndNormalizeSpotifyUrl,
+} from "@/app/utils/spotifyUrl";
+import {
+  assertImageFile,
+  assertPdfFile,
+  assertRequiredBookFields,
+  BookValidationError,
+  isUploadFile,
+} from "@/@lib/api/book-validation";
 
 async function parseBookBody(req: Request) {
   const contentType = req.headers.get("content-type") || "";
 
   if (!contentType.includes("multipart/form-data")) {
-    return req.json();
+    const body = await req.json();
+    assertRequiredBookFields({
+      title: body?.Title,
+      publishYear: body?.PublishYear,
+      hasImage: false,
+      hasPdf: false,
+    });
+    return {
+      ...body,
+      SpotifyUrl: validateAndNormalizeSpotifyUrl(body?.SpotifyUrl),
+    };
   }
 
   const formData = await req.formData();
   const imageFile = formData.get("Image");
   const pdfFile = formData.get("Pdf");
+  const title = formData.get("Title");
+  const publishYear = formData.get("PublishYear");
+
+  assertRequiredBookFields({
+    title,
+    publishYear,
+    hasImage: isUploadFile(imageFile),
+    hasPdf: isUploadFile(pdfFile),
+  });
+  assertImageFile(imageFile);
+  await assertPdfFile(pdfFile);
+
+  const spotifyUrl = validateAndNormalizeSpotifyUrl(
+    formData.get("SpotifyUrl")
+  );
 
   let imageUrl = String(formData.get("ImageUrl") || "");
   let pdfUrl = String(formData.get("PdfUrl") || "");
@@ -37,15 +64,15 @@ async function parseBookBody(req: Request) {
   }
 
   return {
-    Title: formData.get("Title"),
+    Title: title,
     Author: formData.get("Author"),
     Description: formData.get("Description"),
     Image: imageUrl,
     PdfUrl: pdfUrl,
-    SpotifyUrl: formData.get("SpotifyUrl"),
+    SpotifyUrl: spotifyUrl,
     Format: formData.get("Format"),
     Barcode: formData.get("Barcode"),
-    PublishYear: formData.get("PublishYear"),
+    PublishYear: publishYear,
     Language: formData.get("Language"),
     Circulation: formData.get("Circulation"),
     Publisher: formData.get("Publisher"),
@@ -110,7 +137,13 @@ export async function POST(req: Request) {
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Unknown error" },
-      { status: 500 }
+      {
+        status:
+          err instanceof InvalidSpotifyUrlError ||
+          err instanceof BookValidationError
+            ? 400
+            : 500,
+      }
     );
   }
 }

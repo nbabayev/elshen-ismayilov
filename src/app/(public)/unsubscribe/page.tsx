@@ -1,4 +1,11 @@
 import SubscriptionAction from "@/app/components/molecules/SubscriptionAction/SubscriptionAction";
+import { buildPageMetadata } from "@/app/utils/seo";
+
+export const metadata = buildPageMetadata({
+  title: "Abunəlikdən çıx",
+  path: "/unsubscribe",
+  noIndex: true,
+});
 
 export default async function UnsubscribePage({
   searchParams,

@@ -13,6 +13,8 @@ import VideoGrid from "@/app/components/molecules/VideoGrid";
 // Bu, həm SSR-dən yararlanmağa, həm də client-side caching/refetching imkanlarını saxlamağa şərait yaradır.
 import { useQuery } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
+import { useSettings } from "@/app/hooks/useSettings";
+import { getSettingText } from "@/app/types/settings";
 // PROBLEM: Bu funksiyalar server-side kod (Sequelize, 'fs' modulu) istifadə edir.
 // Onları birbaşa Client Component-də çağırmaq "Module not found: fs" xətasına səbəb olur.
 // HƏLL: `queryFn` üçün client-side-da işləyən API sorğusu edən funksiyalar yaradılmalıdır.
@@ -177,18 +179,26 @@ export default function HomePageClient({
 }
 
 export function Newsletter() {
+  const { data: settings } = useSettings();
+  const title =
+    getSettingText(settings?.SubscribeTitle) || "Allaha tərəf qaçın!";
+  const signature =
+    getSettingText(settings?.SubscribeSignature) || "Zariyat 51/50";
+  const imageSrc =
+    getSettingText(settings?.SubscribeImage) || "/images/newsletter-img.jpg";
+
   return (
     <div className="flex justify-center items-center newsletter-section-pattern mb-15">
       <div className="container py-8">
         <div className="flex flex-col md:flex-row gap-5 pb-26">
           <div className="text-white mt-10 max-sm:text-center order-2 md:order-1 md:flex-1">
             <div className="text-2xl md:text-4xl leading-[120%] font-playfair">
-              Allaha tərəf qaçın!
+              {title}
             </div>
             <div
               className={`leading-[148%] font-lexend mt-4 text-base md:text-3xl`}
             >
-              Zariyat 51/50
+              {signature}
             </div>
             <div className="mt-10">
               <Subscription titleFont="text-sm" center="" />
@@ -196,8 +206,8 @@ export function Newsletter() {
           </div>
           <div className="order-1 md:order-2 md:flex-1">
             <img
-              src="/images/newsletter-img.jpg"
-              alt=""
+              src={imageSrc}
+              alt={title}
               className="w-full h-auto"
             />
           </div>

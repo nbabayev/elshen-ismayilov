@@ -284,6 +284,34 @@ class SubscriptionService {
     });
   }
 
+  async deleteExpiredUnverifiedSubscriptions(
+    maxAgeHours: number = 24
+  ): Promise<{ deleted: number; cutoff: string }> {
+    const cutoffDate = new Date(
+      Date.now() - maxAgeHours * 60 * 60 * 1000
+    );
+
+    const deleted = await Subscription.destroy({
+      where: {
+        isVerified: false,
+        isActive: false,
+        isDeleted: false,
+        [Op.or]: [
+          { LastUpdate: { [Op.lt]: cutoffDate } },
+          {
+            LastUpdate: null,
+            CreatedDate: { [Op.lt]: cutoffDate },
+          },
+        ],
+      },
+    });
+
+    return {
+      deleted,
+      cutoff: cutoffDate.toISOString(),
+    };
+  }
+
   async getSubscribers({
     page = 1,
     limit = 10,

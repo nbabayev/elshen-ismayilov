@@ -13,20 +13,23 @@ interface BreadcrumbItem {
 
 const routes: { path: string; name: string }[] = [
   { path: "/admin", name: "Dashboard" },
-  { path: "/admin/about", name: "Haqqinda" },
+  { path: "/admin/about", name: "Haqqında" },
   { path: "/admin/gallery", name: "Qalereya" },
   { path: "/admin/gallery/add", name: "Qalereya yarat" },
-  { path: "/admin/sliders", name: "Slayderler" },
-  { path: "/admin/sliders/add", name: "Slayder elave et" },
-  { path: "/admin/mini-sliders", name: "Mini Slayderler" },
-  { path: "/admin/mini-sliders/add", name: "Mini Slayder elave et" },
+  { path: "/admin/sliders", name: "Slayderlər" },
+  { path: "/admin/sliders/add", name: "Slayder əlavə et" },
+  { path: "/admin/mini-sliders", name: "Mini Slayderlər" },
+  { path: "/admin/mini-sliders/add", name: "Mini Slayder əlavə et" },
   { path: "/admin/categories", name: "Kateqoriyalar" },
-  { path: "/admin/categories/add", name: "Kateqoriya elave et" },
+  { path: "/admin/categories/add", name: "Kateqoriya əlavə et" },
   { path: "/admin/videos", name: "Videolar" },
-  { path: "/admin/articles", name: "Meqaleler" },
-  { path: "/admin/articles/add", name: "Meqale elave et" },
+  { path: "/admin/articles", name: "Məqalələr" },
+  { path: "/admin/articles/add", name: "Məqalə əlavə et" },
   { path: "/admin/books", name: "Kitablar" },
-  { path: "/admin/books/add", name: "Kitab elave et" },
+  { path: "/admin/books/add", name: "Kitab əlavə et" },
+  { path: "/admin/messages", name: "Mesajlar" },
+  { path: "/admin/subscriptions", name: "Abunəliklər" },
+  { path: "/admin/settings", name: "Parametrlər" },
 ];
 
 const AppBreadcrumb = () => {
@@ -59,7 +62,7 @@ const AppBreadcrumb = () => {
   return (
     <CBreadcrumb className="my-0">
       <CBreadcrumbItem>
-        <Link href="/admin">Home</Link>
+        <Link href="/admin">Əsas</Link>
       </CBreadcrumbItem>
       {breadcrumbs.map((breadcrumb, index) => (
         <CBreadcrumbItem

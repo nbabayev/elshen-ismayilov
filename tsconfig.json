@@ -13,16 +13,15 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "jsx": "react-jsx",
-    "baseUrl": "./src",
     "paths": {
-      "@/*": ["*"],
-      "@components/*": ["app/components/*"],
-      "@hooks/*": ["app/hooks/*"],
-      "@services/*": ["app/services/*"],
-      "@utils/*": ["app/utils/*"],
-      "@lib/*": ["lib/*"],
-      "@models/*": ["models/*"],
-      "@server-services/*": ["services/*"]
+      "@/*": ["./src/*"],
+      "@components/*": ["./src/app/components/*"],
+      "@hooks/*": ["./src/app/hooks/*"],
+      "@services/*": ["./src/app/services/*"],
+      "@utils/*": ["./src/app/utils/*"],
+      "@lib/*": ["./src/@lib/*"],
+      "@models/*": ["./src/models/*"],
+      "@server-services/*": ["./src/services/*"]
     },
     "plugins": [
       {
@@ -33,12 +32,9 @@
   "include": [
     "next-env.d.ts",
     ".next/types/**/*.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    "src/app/[slug]/page.jsx",
     ".next/dev/types/**/*.ts",
-    "src/app/(public)/articles/[slug]/page.tsx",
-    "src/app/components/layouts/navbar/navbar.tsx"
+    "**/*.ts",
+    "**/*.tsx"
   ],
   "exclude": ["node_modules"]
 }

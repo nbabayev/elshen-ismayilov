@@ -10,7 +10,13 @@ const toBookFormData = (data: Record<string, any>) => {
   const formData = new FormData();
 
   Object.entries(data).forEach(([key, value]) => {
-    if (value === undefined || value === null || value === "") return;
+    if (
+      value === undefined ||
+      value === null ||
+      (value === "" && key !== "SpotifyUrl")
+    ) {
+      return;
+    }
 
     if (key === "Image" && value instanceof File) {
       formData.append("Image", value);
@@ -52,7 +58,10 @@ export const createBook = (data: any) => {
 };
 
 export const updateBook = (id: string, data: any) => {
-  const useMultipart = hasUploadFile(data) || Boolean(data?.ImageUrl || data?.PdfUrl);
+  const useMultipart =
+    hasUploadFile(data) ||
+    Boolean(data?.ImageUrl || data?.PdfUrl) ||
+    typeof data?.NotifyUsers === "boolean";
   const payload = useMultipart ? toBookFormData(data) : data;
   return api.patch(`/books/${id}`, payload).then((res) => res.data);
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useState } from "react";
-import Button from "@/app/components/atoms/Button/Button";
+import Button from "@/app/components/atoms/Button";
 import ShareIcon from "@/app/components/shared/ShareIcon";
 
 type ArticleShareProps = {

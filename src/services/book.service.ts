@@ -10,7 +10,7 @@ export type BookPayload = {
   Description?: string;
   Image?: string;
   PdfUrl?: string;
-  SpotifyUrl?: string;
+  SpotifyUrl?: string | null;
   Format?: string;
   Barcode?: string;
   PublishYear?: string;

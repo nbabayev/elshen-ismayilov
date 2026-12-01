@@ -1,77 +1,112 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  CButton,
   CCard,
   CCardBody,
   CCardHeader,
   CCol,
-  CRow,
   CForm,
-  CFormLabel,
   CFormInput,
-  CFormTextarea,
-  CButton,
+  CFormLabel,
+  CImage,
+  CRow,
   CSpinner,
 } from "@coreui/react";
 import { useSnackbar } from "notistack";
+import TiptapEditor from "@/app/admin/TextEditor";
+import { useAbout, useUpdateAbout } from "@/app/hooks/useAbout";
 
-export default function AboutPage() {
+type AboutForm = {
+  poster: string | File | null;
+  logo: string | File | null;
+  education: string;
+  activity: string;
+  books: string;
+};
+
+const emptyForm: AboutForm = {
+  poster: null,
+  logo: null,
+  education: "",
+  activity: "",
+  books: "",
+};
+
+export default function AboutAdminPage() {
   const { enqueueSnackbar } = useSnackbar();
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    content: "",
-  });
+  const { data: about, isLoading } = useAbout();
+  const updateMutation = useUpdateAbout();
+  const [formData, setFormData] = useState<AboutForm>(emptyForm);
+  const [isFormReady, setIsFormReady] = useState(false);
 
   useEffect(() => {
-    fetchAbout();
-  }, []);
+    if (isLoading) return;
 
-  const fetchAbout = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/about");
-      if (res.ok) {
-        const data = await res.json();
-        if (data) {
-          setFormData({
-            title: data.title || "",
-            description: data.description || "",
-            content: data.content || "",
-          });
-        }
-      }
-    } catch (error) {
-      console.error("Error fetching about:", error);
-    } finally {
-      setLoading(false);
-    }
+    setFormData({
+      poster: about?.poster || null,
+      logo: about?.logo || null,
+      education: about?.education || "",
+      activity: about?.activity || "",
+      books: about?.books || "",
+    });
+    setIsFormReady(true);
+  }, [about, isLoading]);
+
+  const handleFileChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    field: "poster" | "logo"
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFormData((prev) => ({ ...prev, [field]: file }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const renderImagePreview = (field: "poster" | "logo") => {
+    const value = formData[field];
+    if (value instanceof File) {
+      return (
+        <div className="mt-2">
+          <CImage
+            src={URL.createObjectURL(value)}
+            width={140}
+            height={140}
+            className="object-contain border rounded p-1"
+          />
+          <p className="text-xs text-muted mt-1">Yeni seçilmiş: {value.name}</p>
+        </div>
+      );
+    }
+    if (typeof value === "string" && value) {
+      return (
+        <div className="mt-2">
+          <CImage
+            src={value}
+            width={140}
+            height={140}
+            className="object-contain border rounded p-1"
+          />
+          <p className="text-xs text-muted mt-1">Mövcud şəkil</p>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
-    try {
-      const res = await fetch("/api/about", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-      if (res.ok) {
-        enqueueSnackbar("Uğurla yadda saxlanıldı!", { variant: "success" });
-      }
-    } catch (error) {
-      console.error("Error saving about:", error);
-      enqueueSnackbar("Xəta baş verdi!", { variant: "error" });
-    } finally {
-      setSaving(false);
-    }
+    updateMutation.mutate(formData, {
+      onSuccess: () =>
+        enqueueSnackbar("Haqqında uğurla yeniləndi!", { variant: "success" }),
+      onError: (error: any) =>
+        enqueueSnackbar("Xəta baş verdi: " + (error?.message || ""), {
+          variant: "error",
+        }),
+    });
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="d-flex justify-content-center p-5">
         <CSpinner color="primary" />
@@ -88,41 +123,93 @@ export default function AboutPage() {
           </CCardHeader>
           <CCardBody>
             <CForm onSubmit={handleSubmit}>
-              <div className="mb-3">
-                <CFormLabel>Başlıq</CFormLabel>
-                <CFormInput
-                  type="text"
-                  value={formData.title}
-                  onChange={(e) =>
-                    setFormData({ ...formData, title: e.target.value })
-                  }
-                  placeholder="Başlıq daxil edin"
-                />
+              <div className="mb-4">
+                <h5 className="mb-3">Şəkillər</h5>
+                <CRow>
+                  <CCol md={6} className="mb-3">
+                    <CFormLabel>Poster (sol şəkil)</CFormLabel>
+                    <CFormInput
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleFileChange(e, "poster")}
+                    />
+                    {renderImagePreview("poster")}
+                  </CCol>
+                  <CCol md={6} className="mb-3">
+                    <CFormLabel>Logo (yazıdan əvvəl)</CFormLabel>
+                    <CFormInput
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleFileChange(e, "logo")}
+                    />
+                    {renderImagePreview("logo")}
+                  </CCol>
+                </CRow>
               </div>
-              <div className="mb-3">
-                <CFormLabel>Qısa təsvir</CFormLabel>
-                <CFormTextarea
-                  rows={3}
-                  value={formData.description}
-                  onChange={(e) =>
-                    setFormData({ ...formData, description: e.target.value })
-                  }
-                  placeholder="Qısa təsvir daxil edin"
-                />
+
+              <hr className="my-4" />
+
+              <div className="mb-4">
+                <h5 className="mb-3">Tab mətnləri</h5>
+
+                {isFormReady ? (
+                  <>
+                    <div className="mb-4">
+                      <CFormLabel>Təhsil</CFormLabel>
+                      <TiptapEditor
+                        key={`education-${about?.id ?? "new"}`}
+                        content={formData.education}
+                        onChange={(value) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            education: value,
+                          }))
+                        }
+                      />
+                    </div>
+
+                    <div className="mb-4">
+                      <CFormLabel>Fəaliyyət</CFormLabel>
+                      <TiptapEditor
+                        key={`activity-${about?.id ?? "new"}`}
+                        content={formData.activity}
+                        onChange={(value) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            activity: value,
+                          }))
+                        }
+                      />
+                    </div>
+
+                    <div className="mb-4">
+                      <CFormLabel>Kitablar</CFormLabel>
+                      <TiptapEditor
+                        key={`books-${about?.id ?? "new"}`}
+                        content={formData.books}
+                        onChange={(value) =>
+                          setFormData((prev) => ({ ...prev, books: value }))
+                        }
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div className="d-flex justify-content-center py-4">
+                    <CSpinner color="primary" size="sm" />
+                  </div>
+                )}
               </div>
-              <div className="mb-3">
-                <CFormLabel>Məzmun</CFormLabel>
-                <CFormTextarea
-                  rows={10}
-                  value={formData.content}
-                  onChange={(e) =>
-                    setFormData({ ...formData, content: e.target.value })
-                  }
-                  placeholder="Məzmun daxil edin"
-                />
-              </div>
-              <CButton type="submit" color="primary" disabled={saving}>
-                {saving ? <CSpinner size="sm" /> : "Yadda saxla"}
+
+              <CButton
+                type="submit"
+                color="primary"
+                disabled={updateMutation.isPending}
+              >
+                {updateMutation.isPending ? (
+                  <CSpinner size="sm" />
+                ) : (
+                  "Yadda saxla"
+                )}
               </CButton>
             </CForm>
           </CCardBody>

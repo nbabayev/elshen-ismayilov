@@ -48,9 +48,7 @@ export default function ArticleToc({ items }: { items: TocItem[] }) {
       (entries) => {
         const visible = entries
           .filter((entry) => entry.isIntersecting)
-          .sort(
-            (a, b) => a.boundingClientRect.top - b.boundingClientRect.top
-          );
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
         if (visible[0]?.target?.id) {
           setActiveId(visible[0].target.id);
         }
@@ -83,7 +81,7 @@ export default function ArticleToc({ items }: { items: TocItem[] }) {
     <nav
       ref={tocRef}
       aria-label="Mündəricat"
-      className="sticky top-[66px] z-10 mb-8 max-h-[calc(100vh-7rem)] overflow-y-auto bg-[#f0edea] py-4 pb-4"
+      className="sticky top-[0] z-10 mb-8 max-h-[calc(100vh-7rem)] overflow-y-auto bg-[#f0edea] py-4 pb-4"
     >
       <p className="mb-3 text-base font-semibold text-[#003A3C]">Mündəricat:</p>
       <ul className="m-0 list-disc space-y-2 pl-5 marker:text-[#878787]">

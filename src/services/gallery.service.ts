@@ -226,9 +226,37 @@ class GalleryService {
         // Diqqət: Attributes və Group-u sınaq üçün çıxarırıq
       });
 
+      let totalItems = 0;
+      if (type === "image") {
+        totalItems = await GalleryImage.count({
+          where: { isDeleted: false },
+          include: [
+            {
+              model: Gallery,
+              as: "gallery",
+              where: { isDeleted: false, type: "image" },
+              required: true,
+            },
+          ],
+        });
+      } else if (type === "video") {
+        totalItems = await GalleryVideo.count({
+          where: { isDeleted: false },
+          include: [
+            {
+              model: Gallery,
+              as: "gallery",
+              where: { isDeleted: false, type: "video" },
+              required: true,
+            },
+          ],
+        });
+      }
+
       return {
         data: rows,
         total: count,
+        totalItems,
       };
     } catch (error: any) {
       throw new Error(`Xəta: ${error.message}`);

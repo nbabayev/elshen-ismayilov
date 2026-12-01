@@ -12,6 +12,8 @@ import {
 } from "@tanstack/react-query";
 import ContentComponent from "@/app/(public)/[slug]/ContentComponent";
 import { slugToTab } from "@/app/types";
+import { buildPageMetadata, SITE_NAME } from "@/app/utils/seo";
+import { notFound } from "next/navigation";
 
 const sectionTitles: Record<string, string> = {
   lessons: "Dərslər",
@@ -22,17 +24,28 @@ const sectionTitles: Record<string, string> = {
   books: "Kitablar",
 };
 
+const sectionDescriptions: Record<string, string> = {
+  lessons: "Elşən İsmayılovun dərsləri — video arxiv.",
+  sermons: "Elşən İsmayılovun moizələri — video arxiv.",
+  speeches: "Elşən İsmayılovun verilişləri — video arxiv.",
+  trainings: "Elşən İsmayılovun təlimləri — video arxiv.",
+  articles: "Elşən İsmayılovun məqalələri — dini və mənəvi yazılar.",
+  books: "Elşən İsmayılovun kitabları.",
+};
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const title = sectionTitles[slug] || "Elşən İsmayılov";
-  return { title: `${title} | Elşən İsmayılov` };
+  const title = sectionTitles[slug] || SITE_NAME;
+  return buildPageMetadata({
+    title,
+    description: sectionDescriptions[slug],
+    path: `/${slug}`,
+  });
 }
-
-import { notFound } from "next/navigation";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -254,7 +267,7 @@ export default async function CategoryPage({
                   type_map[slug].label === "Məqalələr"
                     ? "/icons/article-icon.svg"
                     : type_map[slug].label === "Kitablar"
-                    ? "/icons/book-icon.svg"
+                    ? "/icons/section-book.png"
                     : "/icons/play-circle.svg"
                 }
               />

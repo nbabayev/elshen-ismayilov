@@ -1,5 +1,6 @@
 "use client";
 import CardSlider from "@/app/components/molecules/CardSlider";
+import type { VideoModalOpenState } from "@/app/components/molecules/VideoCard";
 import { useState } from "react";
 export default function VideoGrid({
   videos,
@@ -8,7 +9,7 @@ export default function VideoGrid({
   videos: [];
   type: string | undefined;
 }) {
-  const [open, setOpen] = useState({
+  const [open, setOpen] = useState<VideoModalOpenState>({
     link: "",
     isOpen: false,
   });

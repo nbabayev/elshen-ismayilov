@@ -7,11 +7,7 @@ import LessonCard from "@/app/components/molecules/LessonCard/LessonCard";
 import VideoCard from "@/app/components/molecules/VideoCard";
 import { useState } from "react";
 import { ArticleCard } from "@/app/components/molecules/ArticleCard/ArticleCard";
-
-type OpenState = {
-  link: string;
-  isOpen: boolean;
-};
+import type { VideoModalOpenState } from "@/app/components/molecules/VideoCard";
 
 export default function Slider({
   data = [],
@@ -20,7 +16,7 @@ export default function Slider({
 }: {
   data: any[];
   type?: string;
-  setOpen?: React.Dispatch<React.SetStateAction<OpenState>>;
+  setOpen?: React.Dispatch<React.SetStateAction<VideoModalOpenState>>;
 }) {
   const Component = type === "0" ? LessonCard : VideoCard;
   const isLesson = type === "0";

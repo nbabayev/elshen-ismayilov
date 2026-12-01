@@ -3,7 +3,12 @@
 import React from "react";
 import { usePathname } from "next/navigation";
 import AdminProvider from "./store/AdminProvider";
-import { AppSidebar, AppHeader, AppFooter } from "./components";
+import {
+  AppSidebar,
+  AppHeader,
+  AppFooter,
+  AppBreadcrumb,
+} from "./components";
 import "@coreui/coreui/dist/css/coreui.min.css";
 import "./admin.css";
 
@@ -28,7 +33,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       >
         {!isLoginPage && <AppHeader />}
         <div className="body flex-grow-1 pb-4">
-          <div className="container-lg">{children}</div>
+          <div className="container-lg">
+            {!isLoginPage && (
+              <div className="px-1 pt-1 pb-3">
+                <AppBreadcrumb />
+              </div>
+            )}
+            {children}
+          </div>
         </div>
         {!isLoginPage && <AppFooter />}
       </div>

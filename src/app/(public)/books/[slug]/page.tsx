@@ -7,6 +7,14 @@ import BookCover from "@/app/components/molecules/BookCover/BookCover";
 import { BookCard } from "@/app/components/molecules/BookCard/BookCard";
 import { BookMeta } from "@/app/components/molecules/BookMeta/BookMeta";
 import { getBook, getOtherBooks } from "@/@lib/data-fetchers";
+import JsonLd from "@/app/components/shared/JsonLd";
+import {
+  absoluteUrl,
+  breadcrumbJsonLd,
+  buildPageMetadata,
+  plainText,
+  SITE_NAME,
+} from "@/app/utils/seo";
 
 export async function generateMetadata({
   params,
@@ -15,8 +23,20 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const book = await getBook(slug);
-  if (!book?.Title) return { title: "Kitab | Elşən İsmayılov" };
-  return { title: `${book.Title} | Elşən İsmayılov` };
+  if (!book?.Title) {
+    return buildPageMetadata({
+      title: "Kitab",
+      path: `/books/${slug}`,
+    });
+  }
+
+  return buildPageMetadata({
+    title: book.Title,
+    description: plainText(book.Description) || undefined,
+    path: `/books/${book.Slug || slug}`,
+    image: book.Image,
+    type: "book",
+  });
 }
 
 
@@ -54,8 +74,40 @@ export default async function BookDetailPage({
     { label: "Ölçü", value: book.Size },
   ];
 
+  const bookPath = `/books/${book.Slug || slug}`;
+
   return (
     <>
+      <JsonLd
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "Book",
+            name: book.Title,
+            description: plainText(book.Description) || undefined,
+            image: book.Image || undefined,
+            author: {
+              "@type": "Person",
+              name: book.Author || SITE_NAME,
+            },
+            inLanguage: book.Language || "az",
+            isbn: book.Barcode || undefined,
+            numberOfPages: book.PageCount
+              ? Number(book.PageCount) || undefined
+              : undefined,
+            datePublished: book.PublishYear || undefined,
+            publisher: book.Publisher
+              ? { "@type": "Organization", name: book.Publisher }
+              : undefined,
+            url: absoluteUrl(bookPath),
+          },
+          breadcrumbJsonLd([
+            { name: "Əsas səhifə", path: "/" },
+            { name: "Kitablar", path: "/books" },
+            { name: book.Title, path: bookPath },
+          ]),
+        ]}
+      />
       <Container>
         <Breadcrumb title={book.Title} />
       </Container>

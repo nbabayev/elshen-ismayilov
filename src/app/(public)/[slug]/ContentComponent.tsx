@@ -24,7 +24,7 @@ import Breadcrumb from "@/app/components/molecules/BreadCrumb/Breadcrumb";
 import VideoCard from "@/app/components/molecules/VideoCard";
 import ArticleDataUI from "@/app/components/molecules/ArticleCard/ArticleDataUI";
 import { BookCard } from "@/app/components/molecules/BookCard/BookCard";
-import Pagination from "@/app/components/layouts/navbar/pagination";
+import Pagination from "@/app/components/layouts/pagination";
 import SectionHeader from "@/app/components/atoms/SectionHeader";
 import { CustomRadioItem as RadioItem } from "@/app/components/molecules/CustomRadioItem";
 import { slugToTab } from "@/app/types";
@@ -383,7 +383,7 @@ const ContentComponent = ({
       <div className="w-full max-w-7xl mx-auto box-border">
         <Breadcrumb title={`/${slug}`} />
 
-        <div className="xl:grid hidden grid-cols-6 gap-x-2 md:mb-9 mt-4">
+        <div className="hidden xl:flex items-center gap-x-2 md:mb-9 mt-4">
           {links
             .filter((nav) => nav.icon)
             .map((nav) => {
@@ -394,9 +394,9 @@ const ContentComponent = ({
                   key={nav.type}
                   className={`${
                     activeTab === nav.type
-                      ? "bg-[#003A3C] text-white"
+                      ? "bg-[#003A3C] text-white justify-center p-2"
                       : "text-[#909090]"
-                  } rounded-[6px] text-base p-2 font-[lexend] cursor-pointer flex justify-center items-center`}
+                  } rounded-[6px] text-base font-[lexend] cursor-pointer flex w-fit items-center`}
                   href={nav.href}
                 >
                   <Icon color={activeTab === nav.type ? "#fff" : "#909090"} />

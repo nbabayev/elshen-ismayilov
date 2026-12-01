@@ -1,5 +1,6 @@
 // components/TiptapEditor.tsx
 "use client";
+import { useEffect } from "react";
 import { useEditor, EditorContent, Editor } from "@tiptap/react";
 // import TextAlign from "@tiptap/extension-text-align";
 import StarterKit from "@tiptap/starter-kit";
@@ -15,12 +16,19 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
       StarterKit,
       //   TextAlign.configure({ types: ["heading", "paragraph"] }),
     ],
-    content: content || "<p>Yazmağa başla...</p>",
+    content: content || "<p></p>",
     onUpdate: ({ editor }) => {
       onChange?.(editor.getHTML());
     },
     immediatelyRender: false,
   });
+
+  useEffect(() => {
+    if (!editor) return;
+    const next = content || "<p></p>";
+    if (editor.getHTML() === next) return;
+    editor.commands.setContent(next, { emitUpdate: false });
+  }, [editor, content]);
 
   if (!editor) return null;
 

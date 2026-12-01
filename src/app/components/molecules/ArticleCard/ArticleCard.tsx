@@ -2,7 +2,7 @@ import { formatDateISO } from "@/app/utils/formatDate";
 import Link from "next/link";
 import React from "react";
 
-type ArticleDataProps = {
+export type ArticleDataProps = {
   Image: string;
   Title: string;
   CreatedDate: string;

@@ -1,18 +1,4 @@
 import Breadcrumb from "@/app/components/molecules/BreadCrumb/Breadcrumb";
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const article = await getArticle(slug);
-  if (!article?.Title) {
-    return { title: "Məqalə | Elşən İsmayılov" };
-  }
-  return { title: `${article.Title} | Elşən İsmayılov` };
-}
-
 import { getArticle, getSimilarArticles } from "@/@lib/data-fetchers";
 import { articleDetailDateFormat, formatDateISO } from "@/app/utils/formatDate";
 import sanitizeHtml from "sanitize-html";
@@ -27,6 +13,42 @@ import Link from "next/link";
 import SliderWrapper from "@/app/components/molecules/SliderWrapper";
 import ArticleToc from "@/app/components/molecules/ArticleToc/ArticleToc";
 import { prepareArticleContent } from "@/app/utils/articleToc";
+import JsonLd from "@/app/components/shared/JsonLd";
+import {
+  absoluteUrl,
+  breadcrumbJsonLd,
+  buildPageMetadata,
+  plainText,
+  SITE_NAME,
+} from "@/app/utils/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const article = await getArticle(slug);
+  if (!article?.Title) {
+    return buildPageMetadata({
+      title: "Məqalə",
+      path: `/articles/${slug}`,
+    });
+  }
+
+  const description =
+    plainText(article.ShortDescription) ||
+    plainText(article.Content) ||
+    undefined;
+
+  return buildPageMetadata({
+    title: article.Title,
+    description,
+    path: `/articles/${article.Slug || slug}`,
+    image: article.Image,
+    type: "article",
+  });
+}
 
 export default async function ArticlePage({
   params,
@@ -54,8 +76,37 @@ export default async function ArticlePage({
     article?.Content || ""
   );
 
+  const articlePath = `/articles/${article.Slug || slugParam.slug}`;
+
   return (
     <>
+      <JsonLd
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "Article",
+            headline: article.Title,
+            description:
+              plainText(article.ShortDescription) ||
+              plainText(article.Content) ||
+              undefined,
+            image: article.Image || undefined,
+            datePublished: article.CreatedDate || undefined,
+            dateModified: article.LastUpdate || article.CreatedDate || undefined,
+            author: {
+              "@type": "Person",
+              name: SITE_NAME,
+            },
+            mainEntityOfPage: absoluteUrl(articlePath),
+            inLanguage: "az",
+          },
+          breadcrumbJsonLd([
+            { name: "Əsas səhifə", path: "/" },
+            { name: "Məqalələr", path: "/articles" },
+            { name: article.Title, path: articlePath },
+          ]),
+        ]}
+      />
       <Container>
         <Breadcrumb title={article?.Title} />
       </Container>
@@ -63,7 +114,7 @@ export default async function ArticlePage({
         <ViewCounter id={article.Id} />
         <div className="px-4 md:py-10">
           <div className="text-[#878787] text-center font-roboto-slab">
-            <time>
+            <time dateTime={article?.CreatedDate}>
               {articleDetailDateFormat(article?.CreatedDate)} /{" "}
               {article?.ReadMinute} dəq. oxunur
             </time>
@@ -75,7 +126,7 @@ export default async function ArticlePage({
             <div className="max-w-5xl mx-auto">
               <img
                 src={article?.Image}
-                alt="Article"
+                alt={article?.Title || "Məqalə"}
                 className="w-full rounded-md mb-6"
               />
             </div>

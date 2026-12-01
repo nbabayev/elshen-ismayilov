@@ -19,6 +19,12 @@ import {
 import { useSnackbar } from "notistack";
 import { useRouter, useParams } from "next/navigation";
 import { useBookById, useUpdateBook } from "@/app/hooks/useBooks";
+import {
+  isValidSpotifyUrl,
+  normalizeSpotifyUrl,
+  SPOTIFY_URL_ERROR,
+} from "@/app/utils/spotifyUrl";
+import { getBookFormValidationError } from "@/app/utils/bookFormValidation";
 
 type BookForm = {
   Title: string;
@@ -77,6 +83,10 @@ export default function EditBookPage() {
 
   const setField = <K extends keyof BookForm>(key: K, value: BookForm[K]) =>
     setFormData((prev) => ({ ...prev, [key]: value }));
+  const spotifyUrlError =
+    formData.SpotifyUrl && !isValidSpotifyUrl(formData.SpotifyUrl)
+      ? SPOTIFY_URL_ERROR
+      : "";
 
   useEffect(() => {
     if (!book) return;
@@ -107,11 +117,40 @@ export default function EditBookPage() {
     e.preventDefault();
     const bookId = String(book?.Id ?? id);
 
+    const bookValidationError = getBookFormValidationError({
+      title: formData.Title,
+      publishYear: formData.PublishYear,
+      image: formData.Image,
+      imageUrl: formData.ImageUrl,
+      pdf: formData.Pdf,
+      pdfUrl: formData.PdfUrl,
+    });
+    if (bookValidationError) {
+      enqueueSnackbar(bookValidationError, { variant: "error" });
+      return;
+    }
+
+    if (spotifyUrlError) {
+      enqueueSnackbar(spotifyUrlError, { variant: "error" });
+      return;
+    }
+
     updateMutation.mutate(
-      { id: bookId, data: formData },
       {
-        onSuccess: () => {
-          enqueueSnackbar("Kitab uğurla yeniləndi!", { variant: "success" });
+        id: bookId,
+        data: {
+          ...formData,
+          SpotifyUrl: normalizeSpotifyUrl(formData.SpotifyUrl),
+        },
+      },
+      {
+        onSuccess: (result) => {
+          enqueueSnackbar(
+            result?.notificationQueued
+              ? "Kitab yeniləndi, email bildirişi göndərilməyə başladı."
+              : "Kitab uğurla yeniləndi!",
+            { variant: "success" }
+          );
           router.push("/admin/books");
         },
         onError: () => enqueueSnackbar("Xəta baş verdi!", { variant: "error" }),
@@ -166,9 +205,10 @@ export default function EditBookPage() {
                     <CCol xs={12}>
                       <CFormLabel>Səhifə sayı</CFormLabel>
                       <CFormInput
-                        type="text"
+                        type="number"
                         inputMode="numeric"
-                        pattern="[0-9]*"
+                        min={0}
+                        step={1}
                         value={formData.PageCount}
                         onChange={(e) =>
                           setField(
@@ -229,6 +269,7 @@ export default function EditBookPage() {
                         : formData.PublishYear
                     }
                     onChange={(e) => setField("PublishYear", e.target.value)}
+                    required
                   />
                 </CCol>
                 <CCol md={6}>
@@ -277,15 +318,24 @@ export default function EditBookPage() {
                     onChange={(e) =>
                       setField("Pdf", (e.target.files?.[0] ?? "") as File | "")
                     }
+                    required={!formData.PdfUrl}
                   />
                 </CCol>
                 <CCol md={6}>
                   <CFormLabel>Spotify URL daxil edin</CFormLabel>
                   <CFormInput
+                    type="url"
                     value={formData.SpotifyUrl}
                     onChange={(e) => setField("SpotifyUrl", e.target.value)}
-                    placeholder="Spotify Url"
+                    placeholder="https://open.spotify.com/..."
+                    invalid={Boolean(spotifyUrlError)}
+                    aria-invalid={Boolean(spotifyUrlError)}
                   />
+                  {spotifyUrlError && (
+                    <div className="invalid-feedback d-block">
+                      {spotifyUrlError}
+                    </div>
+                  )}
                 </CCol>
 
                 <CCol md={6}>
@@ -301,6 +351,7 @@ export default function EditBookPage() {
                     onChange={(e) =>
                       setField("Image", (e.target.files?.[0] ?? "") as File | "")
                     }
+                    required={!formData.ImageUrl}
                   />
                 </CCol>
                 <CCol md={6} className="d-flex align-items-end">

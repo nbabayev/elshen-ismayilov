@@ -1,4 +1,26 @@
 import { z } from "zod";
+import { isValidPhoneNumber } from "react-phone-number-input";
+
+export const contactSchema = z.object({
+  name: z.string().trim().min(1, "Ad tələb olunur"),
+  lastname: z.string().trim().min(1, "Soyad tələb olunur"),
+  email: z
+    .string()
+    .trim()
+    .min(1, "E-poçt tələb olunur")
+    .email("Düzgün e-poçt ünvanı daxil edin"),
+  phone: z
+    .string()
+    .trim()
+    .min(1, "Telefon tələb olunur")
+    .refine((value) => isValidPhoneNumber(value), {
+      message: "Düzgün telefon nömrəsi daxil edin",
+    }),
+  message: z.string().trim().min(5, "Mesaj ən azı 5 simvol olmalıdır"),
+});
+
+export type ContactFormData = z.infer<typeof contactSchema>;
+
 const MAX_FILE_SIZE = 5000000; // 5MB
 const ACCEPTED_IMAGE_TYPES = [
   "image/jpeg",

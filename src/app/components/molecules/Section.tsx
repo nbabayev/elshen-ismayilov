@@ -57,8 +57,9 @@ export default function Section({
       </div>
       <div className={`flex md:justify-center ${patternClass ?? ""} mb-15`}>
         <div
-          className={`${sideFluid && "w-full pl-5"} md:container
-           md:px-0 `}
+          className={`w-full ${
+            sideFluid ? "pl-5" : "px-5"
+          } md:container md:px-0`}
         >
           {children}
         </div>

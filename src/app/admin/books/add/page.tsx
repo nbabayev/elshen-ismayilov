@@ -18,6 +18,12 @@ import {
 import { useSnackbar } from "notistack";
 import { useRouter } from "next/navigation";
 import { useCreateBook } from "@/app/hooks/useBooks";
+import {
+  isValidSpotifyUrl,
+  normalizeSpotifyUrl,
+  SPOTIFY_URL_ERROR,
+} from "@/app/utils/spotifyUrl";
+import { getBookFormValidationError } from "@/app/utils/bookFormValidation";
 
 type BookForm = {
   Title: string;
@@ -67,11 +73,33 @@ export default function AddBookPage() {
 
   const setField = <K extends keyof BookForm>(key: K, value: BookForm[K]) =>
     setFormData((prev) => ({ ...prev, [key]: value }));
+  const spotifyUrlError =
+    formData.SpotifyUrl && !isValidSpotifyUrl(formData.SpotifyUrl)
+      ? SPOTIFY_URL_ERROR
+      : "";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    createMutation.mutate(formData, {
+    const bookValidationError = getBookFormValidationError({
+      title: formData.Title,
+      publishYear: formData.PublishYear,
+      image: formData.Image,
+      pdf: formData.Pdf,
+    });
+    if (bookValidationError) {
+      enqueueSnackbar(bookValidationError, { variant: "error" });
+      return;
+    }
+
+    if (spotifyUrlError) {
+      enqueueSnackbar(spotifyUrlError, { variant: "error" });
+      return;
+    }
+
+    createMutation.mutate(
+      { ...formData, SpotifyUrl: normalizeSpotifyUrl(formData.SpotifyUrl) },
+      {
       onSuccess: (result) => {
         enqueueSnackbar(
           result?.notificationQueued
@@ -82,7 +110,8 @@ export default function AddBookPage() {
         router.push("/admin/books");
       },
       onError: () => enqueueSnackbar("Xəta baş verdi!", { variant: "error" }),
-    });
+      }
+    );
   };
 
   return (
@@ -127,9 +156,10 @@ export default function AddBookPage() {
                     <CCol xs={12}>
                       <CFormLabel>Səhifə sayı</CFormLabel>
                       <CFormInput
-                        type="text"
+                        type="number"
                         inputMode="numeric"
-                        pattern="[0-9]*"
+                        min={0}
+                        step={1}
                         value={formData.PageCount}
                         onChange={(e) =>
                           setField(
@@ -191,6 +221,7 @@ export default function AddBookPage() {
                     type="date"
                     value={formData.PublishYear}
                     onChange={(e) => setField("PublishYear", e.target.value)}
+                    required
                   />
                 </CCol>
                 <CCol md={6}>
@@ -227,15 +258,24 @@ export default function AddBookPage() {
                     onChange={(e) =>
                       setField("Pdf", (e.target.files?.[0] ?? "") as File | "")
                     }
+                    required
                   />
                 </CCol>
                 <CCol md={6}>
                   <CFormLabel>Spotify URL daxil edin</CFormLabel>
                   <CFormInput
+                    type="url"
                     value={formData.SpotifyUrl}
                     onChange={(e) => setField("SpotifyUrl", e.target.value)}
-                    placeholder="Spotify Url"
+                    placeholder="https://open.spotify.com/..."
+                    invalid={Boolean(spotifyUrlError)}
+                    aria-invalid={Boolean(spotifyUrlError)}
                   />
+                  {spotifyUrlError && (
+                    <div className="invalid-feedback d-block">
+                      {spotifyUrlError}
+                    </div>
+                  )}
                 </CCol>
 
                 <CCol md={6}>
@@ -246,6 +286,7 @@ export default function AddBookPage() {
                     onChange={(e) =>
                       setField("Image", (e.target.files?.[0] ?? "") as File | "")
                     }
+                    required
                   />
                 </CCol>
                 <CCol md={6} className="d-flex align-items-end">

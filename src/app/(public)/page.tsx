@@ -9,10 +9,14 @@ import {
   fetchMiniSliders,
 } from "@/@lib/data-fetchers";
 import HomePageClient from "./HomePageClient"; // İnteraktiv hissələri bura köçürəcəyik
+import { buildPageMetadata } from "@/app/utils/seo";
 
-export const metadata = {
-  title: "Əsas səhifə | Elşən İsmayılov",
-};
+export const metadata = buildPageMetadata({
+  title: "Əsas səhifə",
+  description:
+    "Elşən İsmayılovun rəsmi saytı — seçilmiş dərslər, moizələr, məqalələr və yeniliklər.",
+  path: "/",
+});
 
 export default async function Home() {
   // Məlumatlar serverdə paralel olaraq çəkilir
@@ -35,7 +39,7 @@ export default async function Home() {
   ]);
 
   // Mürəkkəb ORM obyektlərini sadə JSON obyektlərinə çeviririk.
-  const plainData = (data: any) => JSON.parse(JSON.stringify(data));
+  const plainData = (data: unknown) => JSON.parse(JSON.stringify(data));
 
   // Çəkilmiş məlumatları Client Component-ə props kimi ötürürük
   return (
